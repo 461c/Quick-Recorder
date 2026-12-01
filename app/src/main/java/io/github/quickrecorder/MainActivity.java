@@ -197,6 +197,8 @@ public final class MainActivity extends AppCompatActivity {
         toolbar.setTitle(detail?store.recorder(selected).name():tab==R.id.nav_timeline?"时间线":tab==R.id.nav_settings?"设置":"瞬记");
         if(detail){
             toolbar.setNavigationIcon(R.drawable.ic_back);toolbar.setNavigationContentDescription("返回");toolbar.setNavigationOnClickListener(v->{selected=null;render();});
+            MenuItem delete=toolbar.getMenu().add("删除计数器");delete.setIcon(R.drawable.ic_delete);delete.setContentDescription("删除计数器");delete.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+            delete.setOnMenuItemClickListener(v->{confirmDeleteRecorder(store.recorder(selected));return true;});
             MenuItem item=toolbar.getMenu().add("管理记录器");item.setIcon(R.drawable.ic_more);item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
             item.setOnMenuItemClickListener(v->{editRecorder(store.recorder(selected));return true;});
         }
@@ -320,7 +322,7 @@ public final class MainActivity extends AppCompatActivity {
         LinearLayout data=card();data.setPadding(dp(16),dp(4),dp(16),dp(4));
         settingRow(data,"导出数据","JSON 备份 / Markdown 报告",this::pickExport,true);
         settingRow(data,"导入备份","从 JSON 文件合并恢复",this::pickImport,false);
-        muted(content,"瞬记 1.1.1 · 本地保存，无需账号\n按手机当前时区统计，不联网收集记录。");
+        muted(content,"瞬记 1.1.2 · 本地保存，无需账号\n按手机当前时区统计，不联网收集记录。");
     }
     private void settingRow(LinearLayout parent,String title,String subtitle,Runnable action,boolean divider){
         LinearLayout line=row();line.setPadding(0,dp(14),0,dp(14));line.setMinimumHeight(dp(72));
@@ -389,9 +391,16 @@ public final class MainActivity extends AppCompatActivity {
             try{store.saveRecorder(r==null?null:r.id(),value(name),value(purpose));dialog.dismiss();refresh();}catch(RuntimeException e){name.setError("保存失败，请重试");}
         }));form.addView(actions);
         if(r!=null)form.addView(button(dialog.getContext(),"删除记录器",false,()->{
-            dialog.dismiss();new MaterialAlertDialogBuilder(this).setTitle("删除“"+r.name()+"”？").setMessage("将删除该记录器及全部 "+store.stats(r.id()).total()+" 条记录，并解除控制中心绑定。")
-                .setNegativeButton("取消",null).setPositiveButton("全部删除",(d,w)->{store.deleteRecorder(r.id());selected=null;refresh();}).show();
+            dialog.dismiss();confirmDeleteRecorder(r);
         }));showSheet(dialog);
+    }
+    private void confirmDeleteRecorder(RecorderStore.Recorder recorder){
+        if(recorder==null)return;
+        new MaterialAlertDialogBuilder(this).setTitle("删除“"+recorder.name()+"”？")
+            .setMessage("将删除该计数器及全部 "+store.stats(recorder.id()).total()+" 条记录，并解除控制中心绑定。")
+            .setNegativeButton("取消",null).setPositiveButton("全部删除",(dialog,which)->{
+                store.deleteRecorder(recorder.id());selected=null;refresh();success("计数器已删除");
+            }).show();
     }
     private void editNote(RecorderStore.Entry e,String draft){
         if(isFinishing()||isDestroyed()||store.entry(e.id())==null)return;

@@ -65,6 +65,23 @@ public class PolishFlowTest {
             onView(withText("稍后再写")).inRoot(isDialog()).perform(scrollTo(),tap());assertEquals(note,store.entry(e.id()).note());
         } finally {store.deleteRecorder(id);}
     }
+    @Test public void deleteCounterFromDetailCanBeCancelledAndDoesNotDeleteOtherCounters(){
+        RecorderStore store=RecorderStore.get(ApplicationProvider.getApplicationContext());
+        String name="Delete counter "+System.nanoTime(),id=store.saveRecorder(null,name,"");
+        String keep=store.saveRecorder(null,"Keep "+System.nanoTime(),"");
+        store.record(id,"app");store.record(keep,"app");store.bind(1,id);
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            onView(withContentDescription("查看记录："+name)).perform(scrollTo(),tap());
+            onView(withContentDescription("删除计数器")).perform(tap());
+            onView(withText("取消")).inRoot(isDialog()).perform(tap());
+            assertNotNull(store.recorder(id));assertEquals(1,store.stats(id).total());assertEquals(id,store.bound(1).id());
+            onView(withContentDescription("删除计数器")).perform(tap());
+            onView(withText("全部删除")).inRoot(isDialog()).perform(tap());
+            assertNull(store.recorder(id));assertTrue(store.entries(id,10,0).isEmpty());assertNull(store.bound(1));
+            assertNotNull(store.recorder(keep));assertEquals(1,store.stats(keep).total());
+            onView(withId(R.id.nav_recorders)).check(matches(isDisplayed()));
+        } finally {store.deleteRecorder(id);store.deleteRecorder(keep);}
+    }
     private static ScrollView findScroll(View view){
         if(view instanceof ScrollView s)return s;
         if(view instanceof android.view.ViewGroup group)for(int i=0;i<group.getChildCount();i++){ScrollView found=findScroll(group.getChildAt(i));if(found!=null)return found;}
