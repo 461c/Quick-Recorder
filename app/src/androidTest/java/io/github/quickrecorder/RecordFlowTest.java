@@ -59,7 +59,7 @@ public class RecordFlowTest {
     @Test public void createRecorderUsingRealEditor() {
         RecorderStore store=RecorderStore.get(ApplicationProvider.getApplicationContext());String name="Created "+System.nanoTime();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
-            onView(allOf(withContentDescription("新建计数器"),isDisplayed())).perform(tap());
+            onView(allOf(withContentDescription("添加计数器"),isDisplayed())).perform(tap());
             onView(withId(R.id.recorder_name)).inRoot(isDialog()).perform(replaceText(name),closeSoftKeyboard());
             onView(withId(R.id.recorder_purpose)).inRoot(isDialog()).perform(replaceText("新建用途"),closeSoftKeyboard());
             onView(withText("保存")).inRoot(isDialog()).perform(scrollTo(),tap());

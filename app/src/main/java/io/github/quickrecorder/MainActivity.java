@@ -197,10 +197,6 @@ public final class MainActivity extends AppCompatActivity {
         toolbar.setTitle(detail?store.recorder(selected).name():tab==R.id.nav_timeline?"时间线":tab==R.id.nav_settings?"设置":"瞬记");
         if(detail){
             toolbar.setNavigationIcon(R.drawable.ic_back);toolbar.setNavigationContentDescription("返回");toolbar.setNavigationOnClickListener(v->{selected=null;render();});
-        } else if(tab==R.id.nav_recorders){
-            MenuItem create=toolbar.getMenu().add(0,R.id.create_recorder,0,"新建计数器");create.setIcon(R.drawable.ic_add);
-            create.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS|MenuItem.SHOW_AS_ACTION_WITH_TEXT);create.setContentDescription("新建计数器");
-            create.setOnMenuItemClickListener(item->{editRecorder(null);return true;});
         }
         boolean actionVisible=detail;
         mainAction.setVisibility(actionVisible?View.VISIBLE:View.GONE);
@@ -233,6 +229,9 @@ public final class MainActivity extends AppCompatActivity {
         summary(store.stats(null));
         List<RecorderStore.Recorder> rs=displayedRecorders;Map<String,RecorderStore.Stats> counts=store.statsByRecorder();
         heading("计数器",rs.isEmpty()?null:rs.size()+" 个 · 点击卡片查看记录");
+        MaterialButton add=button(this,"添加计数器",true,()->editRecorder(null));
+        add.setIconResource(R.drawable.ic_add);add.setIconPadding(dp(8));add.setContentDescription("添加计数器");
+        LinearLayout.LayoutParams addLp=new LinearLayout.LayoutParams(-1,dp(54));addLp.setMargins(0,dp(4),0,dp(12));content.addView(add,addLp);
         if(rs.isEmpty()){
             LinearLayout empty=card();empty.addView(text("从一件小事开始",24,true));
             muted(empty,"喝水、散步、灵感……\n为想记录的事，创建一个按钮。");
@@ -331,7 +330,7 @@ public final class MainActivity extends AppCompatActivity {
         LinearLayout data=card();data.setPadding(dp(16),dp(4),dp(16),dp(4));
         settingRow(data,"导出数据","JSON 备份 / Markdown 报告",this::pickExport,true);
         settingRow(data,"导入备份","从 JSON 文件合并恢复",this::pickImport,false);
-        muted(content,"瞬记 1.1.3 · 本地保存，无需账号\n按手机当前时区统计，不联网收集记录。");
+        muted(content,"瞬记 1.1.4 · 本地保存，无需账号\n按手机当前时区统计，不联网收集记录。");
     }
     private void settingRow(LinearLayout parent,String title,String subtitle,Runnable action,boolean divider){
         LinearLayout line=row();line.setPadding(0,dp(14),0,dp(14));line.setMinimumHeight(dp(72));
