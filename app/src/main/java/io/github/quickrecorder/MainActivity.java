@@ -197,20 +197,17 @@ public final class MainActivity extends AppCompatActivity {
         toolbar.setTitle(detail?store.recorder(selected).name():tab==R.id.nav_timeline?"时间线":tab==R.id.nav_settings?"设置":"瞬记");
         if(detail){
             toolbar.setNavigationIcon(R.drawable.ic_back);toolbar.setNavigationContentDescription("返回");toolbar.setNavigationOnClickListener(v->{selected=null;render();});
-            MenuItem delete=toolbar.getMenu().add("删除计数器");delete.setIcon(R.drawable.ic_delete);delete.setContentDescription("删除计数器");delete.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-            delete.setOnMenuItemClickListener(v->{confirmDeleteRecorder(store.recorder(selected));return true;});
-            MenuItem item=toolbar.getMenu().add("管理记录器");item.setIcon(R.drawable.ic_more);item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-            item.setOnMenuItemClickListener(v->{editRecorder(store.recorder(selected));return true;});
-        }
-        if(!detail&&tab==R.id.nav_recorders&&!displayedRecorders.isEmpty()){
-            MenuItem create=toolbar.getMenu().add(0,R.id.create_recorder,0,"新建记录器");create.setIcon(R.drawable.ic_add);create.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);create.setContentDescription("新建记录器");
+        } else if(tab==R.id.nav_recorders){
+            MenuItem create=toolbar.getMenu().add(0,R.id.create_recorder,0,"新建计数器");create.setIcon(R.drawable.ic_add);
+            create.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS|MenuItem.SHOW_AS_ACTION_WITH_TEXT);create.setContentDescription("新建计数器");
             create.setOnMenuItemClickListener(item->{editRecorder(null);return true;});
         }
-        boolean actionVisible=detail||(tab==R.id.nav_recorders&&displayedRecorders.isEmpty());
+        boolean actionVisible=detail;
         mainAction.setVisibility(actionVisible?View.VISIBLE:View.GONE);
         content.setPadding(dp(20),dp(8),dp(20),dp(actionVisible?104:24));
-        mainAction.setText(detail?"记录一次":"新建记录器");mainAction.setContentDescription(detail?"记录一次："+store.recorder(selected).name():"新建记录器");
-        mainAction.setOnClickListener(v->{if(selected==null)editRecorder(null);else record(store.recorder(selected));});
+        mainAction.setText(detail?"记录一次":"新建计数器");
+        mainAction.setContentDescription(detail?"记录一次："+store.recorder(selected).name():"新建计数器");
+        mainAction.setOnClickListener(v->{if(selected!=null){RecorderStore.Recorder recorder=store.recorder(selected);if(recorder!=null)record(recorder);}});
         if(detail)detail(store.recorder(selected));else if(tab==R.id.nav_timeline)timeline();else if(tab==R.id.nav_settings)settings();else home();
         scroll.post(()->{if(generation==renderGeneration){scroll.scrollTo(0,desiredY);pendingPosition=false;}});
     }
@@ -235,7 +232,7 @@ public final class MainActivity extends AppCompatActivity {
         muted(content,LocalDate.now().format(DateTimeFormatter.ofPattern("M月d日  EEEE",Locale.CHINA)));
         summary(store.stats(null));
         List<RecorderStore.Recorder> rs=displayedRecorders;Map<String,RecorderStore.Stats> counts=store.statsByRecorder();
-        heading("记录器",rs.isEmpty()?null:rs.size()+" 个 · 点击卡片查看记录");
+        heading("计数器",rs.isEmpty()?null:rs.size()+" 个 · 点击卡片查看记录");
         if(rs.isEmpty()){
             LinearLayout empty=card();empty.addView(text("从一件小事开始",24,true));
             muted(empty,"喝水、散步、灵感……\n为想记录的事，创建一个按钮。");
@@ -271,7 +268,19 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
     private void detail(RecorderStore.Recorder r){
-        if(!r.purpose().isEmpty())muted(content,r.purpose());summary(store.stats(r.id()));heading("记录", "点击记录可补充备注");
+        if(!r.purpose().isEmpty())muted(content,r.purpose());
+        summary(store.stats(r.id()));
+        LinearLayout actions=row();actions.setGravity(Gravity.CENTER_VERTICAL);actions.setPadding(0,dp(8),0,dp(4));
+        MaterialButton edit=button(this,"快速修改",true,()->editRecorder(r));
+        MaterialButton delete=button(this,"删除计数器",false,()->confirmDeleteRecorder(r));
+        edit.setContentDescription("快速修改");delete.setContentDescription("删除计数器");
+        int error=color(androidx.appcompat.R.attr.colorError);
+        delete.setTextColor(error);delete.setIconResource(R.drawable.ic_delete);delete.setIconTint(ColorStateList.valueOf(error));
+        delete.setStrokeColor(ColorStateList.valueOf(error));delete.setStrokeWidth(dp(1));delete.setIconPadding(dp(6));
+        actions.addView(edit,new LinearLayout.LayoutParams(0,dp(52),1));
+        LinearLayout.LayoutParams deleteLp=new LinearLayout.LayoutParams(0,dp(52),1);deleteLp.setMargins(dp(8),0,0,0);actions.addView(delete,deleteLp);
+        content.addView(actions);
+        heading("记录", "点击记录可补充备注");
         entries(store.entries(r.id(),visible+1,0),false);
     }
     private void timeline(){
@@ -322,7 +331,7 @@ public final class MainActivity extends AppCompatActivity {
         LinearLayout data=card();data.setPadding(dp(16),dp(4),dp(16),dp(4));
         settingRow(data,"导出数据","JSON 备份 / Markdown 报告",this::pickExport,true);
         settingRow(data,"导入备份","从 JSON 文件合并恢复",this::pickImport,false);
-        muted(content,"瞬记 1.1.2 · 本地保存，无需账号\n按手机当前时区统计，不联网收集记录。");
+        muted(content,"瞬记 1.1.3 · 本地保存，无需账号\n按手机当前时区统计，不联网收集记录。");
     }
     private void settingRow(LinearLayout parent,String title,String subtitle,Runnable action,boolean divider){
         LinearLayout line=row();line.setPadding(0,dp(14),0,dp(14));line.setMinimumHeight(dp(72));
@@ -381,7 +390,7 @@ public final class MainActivity extends AppCompatActivity {
     }
     private void editRecorder(RecorderStore.Recorder r){editRecorder(r,r==null?"":r.name(),r==null?"":r.purpose());}
     private void editRecorder(RecorderStore.Recorder r,String draftName,String draftPurpose){
-        BottomSheetDialog dialog=sheet(r==null?"新建记录器":"编辑记录器","把想留意的事情，变成一个按钮。");LinearLayout form=sheetForm;
+        BottomSheetDialog dialog=sheet(r==null?"新建计数器":"编辑计数器","把想留意的事情，变成一个按钮。");LinearLayout form=sheetForm;
         TextInputEditText name=input(form,"名称",draftName,80,false,R.id.recorder_name);
         TextInputEditText purpose=input(form,"用途（选填）",draftPurpose,500,true,R.id.recorder_purpose);
         editorKind="recorder";activeName=name;activePurpose=purpose;activeRecorderId=r==null?null:r.id();
@@ -390,7 +399,7 @@ public final class MainActivity extends AppCompatActivity {
             if(value(name).trim().isEmpty()){name.setError("请输入名称");return;}
             try{store.saveRecorder(r==null?null:r.id(),value(name),value(purpose));dialog.dismiss();refresh();}catch(RuntimeException e){name.setError("保存失败，请重试");}
         }));form.addView(actions);
-        if(r!=null)form.addView(button(dialog.getContext(),"删除记录器",false,()->{
+        if(r!=null)form.addView(button(dialog.getContext(),"删除计数器",false,()->{
             dialog.dismiss();confirmDeleteRecorder(r);
         }));showSheet(dialog);
     }

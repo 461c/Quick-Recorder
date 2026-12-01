@@ -43,7 +43,7 @@ public class PolishFlowTest {
     @Test public void newRecorderDraftSurvivesRotationWithoutSavingItPrematurely(){
         RecorderStore store=RecorderStore.get(ApplicationProvider.getApplicationContext());String name="Draft "+System.nanoTime();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
-            onView(allOf(withContentDescription("新建记录器"),isDisplayed())).perform(tap());
+            onView(allOf(withContentDescription("新建计数器"),isDisplayed())).perform(tap());
             onView(withId(R.id.recorder_name)).inRoot(isDialog()).perform(replaceText(name),closeSoftKeyboard());
             onView(withId(R.id.recorder_purpose)).inRoot(isDialog()).perform(replaceText("尚未保存的用途"),closeSoftKeyboard());
             assertFalse(store.recorders().stream().anyMatch(r->r.name().equals(name)));scenario.recreate();
