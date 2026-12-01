@@ -75,6 +75,7 @@ public final class MainActivity extends AppCompatActivity {
     private BottomSheetDialog editor;
     private TextInputEditText activeNote;
     private String activeEntry;
+    private String lastRecordedId;
     private TextInputEditText activeName,activePurpose;
     private String activeRecorderId;
     private String editorKind;
@@ -90,7 +91,7 @@ public final class MainActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
         store=RecorderStore.get(this);
         if(state!=null){
-            selected=state.getString("selected");visible=state.getInt("visible",50);tab=state.getInt("tab",R.id.nav_recorders);
+            lastRecordedId=state.getString("lastRecordedId");selected=state.getString("selected");visible=state.getInt("visible",50);tab=state.getInt("tab",R.id.nav_recorders);
             Bundle positions=state.getBundle("pagePositions"),limits=state.getBundle("pageLimits");
             if(positions!=null)for(String key:positions.keySet())pagePositions.put(key,positions.getInt(key));
             if(limits!=null)for(String key:limits.keySet())pageLimits.put(key,limits.getInt(key));
@@ -135,7 +136,7 @@ public final class MainActivity extends AppCompatActivity {
     @Override protected void onResume(){super.onResume();if(content!=null)render();}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);handleIntent(intent);}
     @Override protected void onSaveInstanceState(Bundle out){
-        super.onSaveInstanceState(out);rememberPosition();out.putString("selected",selected);out.putInt("tab",tab);out.putInt("visible",visible);
+        super.onSaveInstanceState(out);out.putString("lastRecordedId",lastRecordedId);rememberPosition();out.putString("selected",selected);out.putInt("tab",tab);out.putInt("visible",visible);
         Bundle positions=new Bundle(),limits=new Bundle();
         for(var e:pagePositions.entrySet())positions.putInt(e.getKey(),e.getValue());
         for(var e:pageLimits.entrySet())limits.putInt(e.getKey(),e.getValue());
@@ -175,6 +176,7 @@ public final class MainActivity extends AppCompatActivity {
         MaterialButton b=new MaterialButton(context,null,filled?com.google.android.material.R.attr.materialButtonStyle:androidx.appcompat.R.attr.borderlessButtonStyle);
         b.setText(label);b.setAllCaps(false);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());return b;
     }
+    private void success(String value){if(!isFinishing()&&!isDestroyed())android.widget.Toast.makeText(this,value,android.widget.Toast.LENGTH_SHORT).show();}
     private void message(String value){if(!isFinishing()&&!isDestroyed())Snackbar.make(root,value,Snackbar.LENGTH_LONG).setAnchorView(navigation).show();}
     private void rememberPosition(){
         if(renderedPage!=null){
@@ -236,8 +238,9 @@ public final class MainActivity extends AppCompatActivity {
             LinearLayout empty=card();empty.addView(text("从一件小事开始",24,true));
             muted(empty,"喝水、散步、灵感……\n为想记录的事，创建一个按钮。");
         }
+        RecorderStore.Entry last=lastRecordedId==null?null:store.entry(lastRecordedId);
         for(RecorderStore.Recorder r:rs){
-            RecorderStore.Stats s=counts.get(r.id());LinearLayout body=card();LinearLayout line=row();
+            RecorderStore.Stats s=counts.get(r.id());LinearLayout body=card();body.setPadding(dp(20),dp(12),dp(20),dp(12));LinearLayout line=row();
             TextView avatar=text(r.name().substring(0,r.name().offsetByCodePoints(0,1)),20,true);avatar.setGravity(Gravity.CENTER);
             GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(color(com.google.android.material.R.attr.colorSecondaryContainer));avatar.setBackground(circle);
             line.addView(avatar,new LinearLayout.LayoutParams(dp(44),dp(44)));
@@ -250,7 +253,16 @@ public final class MainActivity extends AppCompatActivity {
             MaterialButton plus=button(this,"",true,()->record(r));plus.setIconResource(R.drawable.ic_add);plus.setIconPadding(0);plus.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
             plus.setContentDescription("记录一次："+r.name());plus.setCornerRadius(dp(28));plus.setInsetTop(0);plus.setInsetBottom(0);plus.setPadding(dp(16),0,dp(16),0);
             line.addView(plus,new LinearLayout.LayoutParams(dp(56),dp(56)));body.addView(line);
-            TextView count=text("今日 "+s.today()+" 次 · 累计 "+s.total()+" 次",12,false);count.setTextColor(getColor(R.color.muted));count.setPadding(0,dp(10),0,0);count.setMaxLines(1);count.setEllipsize(TextUtils.TruncateAt.END);body.addView(count);
+            LinearLayout footer=row();footer.setMinimumHeight(dp(48));
+            TextView count=text("今日 "+s.today()+" 次 · 累计 "+s.total()+" 次",12,false);count.setTextColor(getColor(R.color.muted));count.setMaxLines(1);count.setEllipsize(TextUtils.TruncateAt.END);footer.addView(count,new LinearLayout.LayoutParams(0,-2,1));
+            if(last!=null&&last.recorderId().equals(r.id())){
+                String label=last.note().isEmpty()?"添加备注":"编辑备注";
+                MaterialButton note=button(this,getResources().getConfiguration().fontScale>1.3f?"":label,false,()->{RecorderStore.Entry current=store.entry(last.id());if(current!=null)editNote(current,current.note());});
+                note.setContentDescription(label);note.setMinWidth(0);note.setMinimumWidth(0);
+                if(getResources().getConfiguration().fontScale>1.3f){note.setIconResource(R.drawable.ic_edit);note.setIconPadding(0);note.setPadding(dp(12),0,dp(12),0);}
+                footer.addView(note,new LinearLayout.LayoutParams(-2,dp(48)));
+            }
+            body.addView(footer,new LinearLayout.LayoutParams(-1,dp(48)));
             plus.setStateDescription("今日 "+s.today()+" 次");
             MaterialCardView card=(MaterialCardView)body.getParent();card.setContentDescription("查看记录："+r.name());card.setStateDescription("今日 "+s.today()+" 次，累计 "+s.total()+" 次");card.setClickable(true);card.setFocusable(true);
             card.setOnClickListener(v->{selected=r.id();render();});
@@ -325,14 +337,14 @@ public final class MainActivity extends AppCompatActivity {
         RecorderStore.Entry e;
         try{e=store.record(r.id(),"app");}catch(RuntimeException error){message("记录未保存，请重试");android.util.Log.e("QuickRecorder","Saving record failed",error);return;}
         // Saving a click and editing its optional note are separate operations.
+        lastRecordedId=e.id();
         render();RecorderTileService.refresh(this);root.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
-        if(feedback!=null)feedback.dismiss();
-        feedback=Snackbar.make(root,"已记录 · "+r.name(),Snackbar.LENGTH_LONG).setAnchorView(navigation).setAction("添加备注",v->editNote(e,e.note()));feedback.show();
+        if(selected!=null)success("已记录，可点击记录补充备注");
     }
     private void refresh(){render();RecorderTileService.refresh(this);}
     private void deleteEntry(RecorderStore.Entry e){
         new MaterialAlertDialogBuilder(this).setTitle("删除这次记录？").setMessage("删除后，相关统计会同步减少。").setNegativeButton("保留",null)
-            .setPositiveButton("删除",(d,w)->{store.deleteEntry(e.id());refresh();message("记录已删除");}).show();
+            .setPositiveButton("删除",(d,w)->{store.deleteEntry(e.id());refresh();success("记录已删除");}).show();
     }
     private BottomSheetDialog sheet(String title,String subtitle){
         if(editor!=null)editor.dismiss();editor=new BottomSheetDialog(this);
@@ -388,7 +400,7 @@ public final class MainActivity extends AppCompatActivity {
         TextInputEditText note=activeNote;
         LinearLayout actions=row();actions.setGravity(Gravity.END);actions.addView(button(dialog.getContext(),"稍后再写",false,dialog::dismiss));
         actions.addView(button(dialog.getContext(),"保存备注",true,()->{
-            try{store.note(e.id(),value(note));dialog.dismiss();render();message("备注已保存");}catch(RuntimeException error){note.setError("保存失败，请重试");}
+            try{store.note(e.id(),value(note));dialog.dismiss();render();success("备注已保存");}catch(RuntimeException error){note.setError("保存失败，请重试");}
         }));form.addView(actions);showSheet(dialog);
     }
     private void tiles(){
@@ -454,13 +466,13 @@ public final class MainActivity extends AppCompatActivity {
                     try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
                         if(stream==null)throw new IllegalArgumentException("无法写入文件");stream.write(output.getBytes(StandardCharsets.UTF_8));
                     }
-                    runOnUiThread(()->{transferring=false;message("已导出到所选文件");});
+                    runOnUiThread(()->{transferring=false;success("已导出到所选文件");});
                 }
             }catch(Exception e){runOnUiThread(()->{transferring=false;message((request==IMPORT?"导入失败，数据未更改：":"导出失败，请重试：")+e.getMessage());});}
         });
     }
     private void merge(JSONObject backup){
-        transferring=true;IO.execute(()->{try{int[] count=store.importBackup(backup);runOnUiThread(()->{transferring=false;if(!isDestroyed()){refresh();message("导入完成：新增 "+count[0]+" 个记录器、"+count[1]+" 条记录");}});}
+        transferring=true;IO.execute(()->{try{int[] count=store.importBackup(backup);runOnUiThread(()->{transferring=false;if(!isDestroyed()){refresh();success("导入完成：新增 "+count[0]+" 个记录器、"+count[1]+" 条记录");}});}
             catch(Exception e){runOnUiThread(()->{transferring=false;message("导入失败，已回滚："+e.getMessage());});}});
     }
 }
