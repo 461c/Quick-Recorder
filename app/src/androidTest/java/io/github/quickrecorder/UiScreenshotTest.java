@@ -30,19 +30,19 @@ public class UiScreenshotTest {
                 for(int j=0;j<3-i;j++){RecorderStore.Entry e=store.record(id,j%2==0?"app":"tile");if(j==0)store.note(e.id(),i==0?"一杯温水，开始新的一天。":i==1?"午后，在小区里走了两圈。":"给今天留一点空白。");}}
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
             try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
-                onView(withId(R.id.main_action)).check(matches(isDisplayed()));capture(scenario,"01-home-light");
+                onView(withId(R.id.nav_recorders)).check(matches(isDisplayed()));capture(scenario,"01-home-light");
                 scenario.onActivity(a->((BottomNavigationView)a.findViewById(R.id.main_navigation)).setSelectedItemId(R.id.nav_timeline));
-                onView(withText("每一次，都有迹可循")).check(matches(isDisplayed()));capture(scenario,"02-timeline");
+                onView(withText("最近记录")).check(matches(isDisplayed()));capture(scenario,"02-timeline");
                 scenario.onActivity(a->((BottomNavigationView)a.findViewById(R.id.main_navigation)).setSelectedItemId(R.id.nav_settings));
                 onView(withText("控制中心")).check(matches(isDisplayed()));capture(scenario,"03-settings");
             }
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
             try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
-                onView(withId(R.id.main_action)).check(matches(isDisplayed()));capture(scenario,"04-home-dark");
+                onView(withId(R.id.nav_recorders)).check(matches(isDisplayed()));capture(scenario,"04-home-dark");
             }
         } finally {for(String id:ids)store.deleteRecorder(id);AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);}
     }
-    private static void capture(ActivityScenario<MainActivity> scenario,String name) throws Exception {
+    static void capture(ActivityScenario<MainActivity> scenario,String name) throws Exception {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         File defaultDir=new File(ApplicationProvider.getApplicationContext().getExternalFilesDir(null),"screenshots");
         File dir=new File(System.getProperty("quickrecorder.screenshotDir",defaultDir.getAbsolutePath()));

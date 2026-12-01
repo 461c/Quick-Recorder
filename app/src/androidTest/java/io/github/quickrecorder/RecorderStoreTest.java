@@ -22,6 +22,15 @@ public class RecorderStoreTest {
     @Before public void setup(){context=ApplicationProvider.getApplicationContext();database="test-"+UUID.randomUUID()+".db";store=new RecorderStore(context,database);}
     @After public void teardown(){store.close();context.deleteDatabase(database);}
     private String recorder(){return store.saveRecorder(null,"喝水 💧","补水\n记录");}
+    @Test public void groupedHomeStatisticsIncludeEmptyRecordersAndStayIndependent(){
+        String a=recorder(),b=recorder(),empty=recorder();
+        store.record(a,"app");store.record(a,"tile");store.record(b,"app");
+        var stats=store.statsByRecorder();assertEquals(3,stats.size());
+        assertEquals(new RecorderStore.Stats(2,2,2),stats.get(a));
+        assertEquals(new RecorderStore.Stats(1,1,1),stats.get(b));
+        assertEquals(new RecorderStore.Stats(0,0,0),stats.get(empty));
+        store.deleteRecorder(a);assertFalse(store.statsByRecorder().containsKey(a));
+    }
     @Test public void eachClickPersistsTimestampAndDeletionUpdatesCounts(){
         String id=recorder();long before=System.currentTimeMillis();
         RecorderStore.Entry a=store.record(id,"app"),b=store.record(id,"tile");

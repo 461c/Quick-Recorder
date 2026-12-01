@@ -13,6 +13,8 @@ import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.UUID;
 
 /** One SQLite database shared by the activity and all tile services, in one process. */
@@ -103,6 +105,21 @@ public final class RecorderStore extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT COALESCE(SUM(CASE WHEN time>="+today+" AND time<"+tomorrow+" THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN time>="+week+" AND time<"+tomorrow+" THEN 1 ELSE 0 END),0), COUNT(*) FROM entries"+where,args)) {
             c.moveToFirst(); return new Stats(c.getLong(0),c.getLong(1),c.getLong(2));
         }
+    }
+    /** One grouped query instead of one database round-trip for every home card. */
+    public Map<String,Stats> statsByRecorder() {
+        LocalDate day=LocalDate.now();ZoneId zone=ZoneId.systemDefault();
+        long today=day.atStartOfDay(zone).toInstant().toEpochMilli();
+        long week=day.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli();
+        long tomorrow=day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        Map<String,Stats> result=new HashMap<>();
+        String sql="SELECT r.id, SUM(CASE WHEN e.time>=? AND e.time<? THEN 1 ELSE 0 END), "
+            +"SUM(CASE WHEN e.time>=? AND e.time<? THEN 1 ELSE 0 END), COUNT(e.id) "
+            +"FROM recorders r LEFT JOIN entries e ON e.recorder_id=r.id GROUP BY r.id";
+        try(Cursor c=getReadableDatabase().rawQuery(sql,new String[]{""+today,""+tomorrow,""+week,""+tomorrow})) {
+            while(c.moveToNext())result.put(c.getString(0),new Stats(c.getLong(1),c.getLong(2),c.getLong(3)));
+        }
+        return result;
     }
     public void bind(int slot, String id) {
         ContentValues v=new ContentValues();v.put("slot",slot);v.put("recorder_id",id);
