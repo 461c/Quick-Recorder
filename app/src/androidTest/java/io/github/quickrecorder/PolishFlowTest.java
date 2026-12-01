@@ -33,7 +33,7 @@ public class PolishFlowTest {
                 onView(withContentDescription("记录一次："+name)).check(matches(isDisplayed()));
                 assertEquals(1,store.stats(ids.get(11)).total());
                 scenario.onActivity(a->assertEquals(before[0],findScroll(a.findViewById(android.R.id.content)).getScrollY()));
-                onView(withContentDescription("查看记录："+name)).perform(tap());onView(withContentDescription("返回")).perform(tap());
+                onView(withContentDescription("查看记录："+name)).perform(scrollTo(),tap());onView(withContentDescription("返回")).perform(tap());
                 onView(withContentDescription("记录一次："+name)).check(matches(isDisplayed()));
                 onView(withId(R.id.nav_settings)).perform(tap());onView(withId(R.id.nav_recorders)).perform(tap());
                 onView(withContentDescription("记录一次："+name)).check(matches(isDisplayed()));
