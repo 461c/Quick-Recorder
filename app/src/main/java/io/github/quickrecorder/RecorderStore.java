@@ -81,6 +81,18 @@ public final class RecorderStore extends SQLiteOpenHelper {
         } return list;
     }
     private static Entry entry(Cursor c) { return new Entry(c.getString(0),c.getString(1),c.getLong(2),c.getString(3),c.getString(4)); }
+    public Entry entry(String id) {
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT id,recorder_id,time,note,source FROM entries WHERE id=?",new String[]{id})) {
+            return c.moveToFirst()?entry(c):null;
+        }
+    }
+    public List<Entry> timeline(int limit) {
+        List<Entry> list=new ArrayList<>();
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT id,recorder_id,time,note,source FROM entries ORDER BY time DESC,id DESC LIMIT ?",new String[]{""+limit})) {
+            while(c.moveToNext())list.add(entry(c));
+        }
+        return list;
+    }
     public Stats stats(String recorderId) {
         LocalDate day=LocalDate.now(); ZoneId zone=ZoneId.systemDefault();
         long today=day.atStartOfDay(zone).toInstant().toEpochMilli();

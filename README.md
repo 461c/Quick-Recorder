@@ -1,17 +1,20 @@
 # 瞬记 · Quick Recorder
 
-面向 Android 16 的本地多用途点击记录器。使用官方 **Material Design 3** 组件：`Theme.Material3.DayNight`、`MaterialCardView`、`MaterialButton`、`TextInputLayout`、Material 对话框和 Snackbar，自动跟随系统浅色 / 深色模式。
+面向 Android 16 的本地多用途点击记录器。使用官方 **Material Design 3** 组件：`Theme.Material3.DayNight`、`MaterialCardView`、`MaterialButton`、`TextInputLayout`、底部导航、扩展悬浮按钮、Bottom Sheet 和 Snackbar，自动跟随系统浅色 / 深色模式。
+
+界面预览：[浅色首页](docs/screenshots/home-light.png) · [深色首页](docs/screenshots/home-dark.png)。截图来自应用自动化渲染，示例数据仅用于测试。
 
 项目、测试和构建工作流全部位于 `feat/android16-quick-recorder` 分支。仓库原为空仓库，该分支是首个分支，因此 GitHub 自动将其设为默认分支；没有向其他分支提交代码。
 
 ## 功能
 
+- MD3 首页采用绿色调、今日概览、紧凑记录器卡片与圆形记录按钮；底部“记录器／时间线／设置”导航将记录与设置分开。
 - 首页创建多个独立记录器，分别设置名称与用途，例如喝水、症状、运动、灵感、工作中断。
-- 点击“记录一次”立即持久化时间，不需要先写备注。可以当场填写，也可选择“稍后补充”；直接关闭备注框仍保留这次点击。
+- 点击卡片右侧 ＋ 或详情页的“记录一次”立即持久化时间；不弹窗打断连续记录。提示条的“添加备注”可打开底部编辑面板，之后也可在详情或时间线点击记录补充。关闭面板仍保留点击，旋转屏幕会恢复备注草稿。
 - 备注支持中文、表情和多行文本，可随时编辑。
 - 每个记录器及首页汇总显示今日、近 7 个自然日（含今天）和累计次数；统计按手机当前时区计算。
 - 记录列表显示秒级时间、来源与备注，新记录在前，每次加载 50 条。
-- 可撤销刚才的点击，或在记录列表确认删除任意误触；次数立即更新。
+- 在记录卡片的更多菜单中确认删除任意误触；次数立即更新。
 - 删除记录器会确认删除其全部记录，并解除相关磁贴绑定。
 - SQLite 持久化保存，关闭应用或重启手机后保留。无账户、无网络权限、无广泛文件读写权限。
 
@@ -51,7 +54,7 @@
 5. 解压并安装 `quick-recorder-android16.apk`；系统首次安装时可能要求允许该安装来源。
 6. 同目录 `SHA256SUMS.txt` 可校验文件完整性，`validation-reports-运行序号` 包含检查报告。
 
-工作流只接受 `workflow_dispatch` 手动触发，不会因为提交自动构建。APK 在编译和 JVM 测试通过后上传；后续模拟器测试若失败，请查看该次运行与报告，不能将附件存在视为设备测试通过。附件保留 30 天，可随时重新手动运行。
+工作流保留 `workflow_dispatch` 手动触发，同时在本分支提交时自动构建。自动构建必须完成 Android 16 模拟器测试后才上传 APK；手动运行可选择是否测试设备。报告附件中包含真实界面截图与设备 logcat。附件保留 30 天。
 
 输出是可直接安装的开发测试 APK，包名 `io.github.quickrecorder.debug`。源码中包含专用固定开发签名，后续本分支构建可覆盖安装并保留数据；这是公开的测试签名，商店发布需换成自己的私有发布签名。工作流不依赖仓库 Secrets。
 
@@ -66,7 +69,7 @@ bash ./gradlew lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTes
 bash ./gradlew connectedDebugAndroidTest
 ```
 
-JVM 测试通过 Robolectric 在 API 36 环境运行（需要 JDK 21）。同一组测试也编译为真机测试，检查真实 SQLite 下的计数、级联删除、磁贴绑定、Unicode 往返、重复导入、非法引用、事务回滚、Markdown 转义、旧记录统计，以及 MD3 首页按钮实际写入记录。测试不覆盖厂商控制中心，需要在目标手机上按上面的步骤添加并点击磁贴验证。
+JVM 测试通过 Robolectric 在 API 36 环境运行（需要 JDK 21）。1.1 新增新建记录器、实际填写备注、保存后重新打开、删除记录、草稿旋转恢复、连续点击以及浅色／深色截图测试。修复了 TextInputLayout 子视图使用错误 LayoutParams 引起的 ClassCastException。同一组测试也编译为真机测试，检查真实 SQLite 下的计数、级联删除、磁贴绑定、Unicode 往返、重复导入、非法引用、事务回滚、Markdown 转义、旧记录统计，以及 MD3 首页按钮实际写入记录。测试不覆盖厂商控制中心，需要在目标手机上按上面的步骤添加并点击磁贴验证。
 
 ## 结构
 

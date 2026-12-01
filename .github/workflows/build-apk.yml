@@ -1,6 +1,8 @@
 name: Build Android APK
 
 on:
+  push:
+    branches: [feat/android16-quick-recorder]
   workflow_dispatch:
     inputs:
       run_device_tests:
@@ -17,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Check out selected branch
@@ -45,21 +47,14 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk dist/quick-recorder-android16.apk
           cd dist
           sha256sum quick-recorder-android16.apk > SHA256SUMS.txt
-      - name: Upload installable APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: quick-recorder-apk-${{ github.run_number }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 30
       - name: Enable KVM
-        if: inputs.run_device_tests
+        if: github.event_name == 'push' || inputs.run_device_tests
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Test on Android 16
-        if: inputs.run_device_tests
+        if: github.event_name == 'push' || inputs.run_device_tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -67,7 +62,14 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash ./gradlew --no-daemon connectedDebugAndroidTest
+          script: bash scripts/device-tests.sh
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-recorder-apk-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload validation reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -76,6 +78,7 @@ jobs:
           path: |
             app/build/reports/
             app/build/outputs/androidTest-results/
+            artifacts/device/
           if-no-files-found: ignore
       - name: Summarize
         run: |

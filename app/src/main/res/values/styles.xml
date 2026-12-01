@@ -1,14 +1,23 @@
 <resources>
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#315BDB</item>
+        <item name="colorPrimary">#376A56</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#D6EDDF</item>
+        <item name="colorOnPrimaryContainer">#123B2B</item>
+        <item name="colorSecondaryContainer">#E0EADF</item>
+        <item name="colorOnSecondaryContainer">#243C2B</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorOutline">#75867A</item>
+        <item name="android:colorAccent">#376A56</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#F5F6FA</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
     <color name="surface">#FFFFFF</color>
-    <color name="background">#F5F6FA</color>
-    <color name="ink">#172039</color>
-    <color name="muted">#58647D</color>
+    <color name="background">#F4F7F2</color>
+    <color name="ink">#1B2821</color>
+    <color name="muted">#637166</color>
 </resources>

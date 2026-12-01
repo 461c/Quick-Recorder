@@ -22,10 +22,17 @@ public class MaterialUiTest {
                 View root=activity.findViewById(android.R.id.content);TextView title=findText(root,name);assertNotNull(title);
                 View parent=title;while(!(parent instanceof MaterialCardView))parent=(View)parent.getParent();
                 assertTrue(parent instanceof MaterialCardView);
-                TextView button=findText(parent,"＋  记录一次");assertTrue(button instanceof MaterialButton);
+                View button=findDescription(parent,"记录一次："+name);assertTrue(button instanceof MaterialButton);
                 assertTrue(button.performClick());assertEquals(1,store.stats(id).total());
             });
         }finally{store.deleteRecorder(id);}
+    }
+    private static View findDescription(View view,String label){
+        if(label.contentEquals(view.getContentDescription()==null?"":view.getContentDescription()))return view;
+        if(view instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){
+            View found=findDescription(group.getChildAt(i),label);if(found!=null)return found;
+        }
+        return null;
     }
     private static TextView findText(View view,String text){
         if(view instanceof TextView t&&text.contentEquals(t.getText()))return t;

@@ -1,0 +1,10 @@
+<resources>
+    <item name="nav_recorders" type="id" />
+    <item name="nav_timeline" type="id" />
+    <item name="nav_settings" type="id" />
+    <item name="recorder_name" type="id" />
+    <item name="recorder_purpose" type="id" />
+    <item name="entry_note" type="id" />
+    <item name="main_action" type="id" />
+    <item name="main_navigation" type="id" />
+</resources>

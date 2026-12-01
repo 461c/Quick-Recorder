@@ -17,7 +17,14 @@ public abstract class RecorderTileService extends TileService {
     public static final class Third extends RecorderTileService { @Override protected int slot(){return 3;} }
     public static Class<?> type(int slot) { return slot==1?First.class:slot==2?Second.class:Third.class; }
     public static void refresh(Context context) {
-        for(int i=1;i<=3;i++) requestListeningState(context,new ComponentName(context,type(i)));
+        // Some OEMs reject listening requests for tiles that have not been added yet.
+        // A SystemUI refresh must never interrupt an already-persisted app recording.
+        for(int i=1;i<=3;i++) {
+            try { requestListeningState(context,new ComponentName(context,type(i))); }
+            catch(SecurityException | IllegalArgumentException | IllegalStateException e) {
+                android.util.Log.w("QuickRecorder", "SystemUI declined tile refresh", e);
+            }
+        }
     }
     @Override public void onStartListening() { super.onStartListening(); update(); }
     private void update() {
